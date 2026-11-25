@@ -277,37 +277,3 @@ In a **multi-label** problem, several conditions may be present simultaneously. 
 with multiple active labels for the same image.
 
 If the dataset contains an explicit **normal / no finding** label, then by definition an image marked normal should usually not simultaneously have pathology labels active. The exact convention must be verified from the dataset documentation.
-
-
----
-
-## 2026-11-25 — Avoiding confusion between objective notation and the F1 score
-
-### Question
-When defining NSGA-II objectives, notation such as (f_1(\mathbf r)) was confused with the classification metric **F1 score**.
-
-### Clarification
-Use distinct notation for optimization objectives, for example:
-
-[
-J_{\text{rare}}(\mathbf r)
-]
-
-for rare-label validation performance and
-
-[
-J_{\text{common}}(\mathbf r)
-]
-
-for common-label validation performance.
-
-The **F1 score** is a separate evaluation metric defined from precision and recall:
-
-[
-F1 = 2\frac{PR}{P+R}.
-]
-
-The exact metric used as an NSGA-II objective does not have to be F1; macro average precision, recall, AUROC, or another clinically appropriate measure may be used depending on the dataset and task.
-
-### Design implication
-We should avoid naming optimization objectives (f_1, f_2) when also discussing F1 score, because the notation is unnecessarily ambiguous.
