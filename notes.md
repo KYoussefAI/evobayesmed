@@ -181,3 +181,39 @@ Candidate checks:
 
 ### Current open question
 How can transfer learning and self-supervised learning produce a useful medical-image representation when labeled rare-class examples are scarce?
+
+
+---
+
+## 2026-11-25 — Why a metaheuristic might be needed after BFN augmentation
+
+### Question
+If the BFN can already generate useful minority-class embeddings, what problem remains for a metaheuristic to solve?
+
+### Key distinction
+The BFN solves a **generation problem**: it produces candidate synthetic minority embeddings.
+
+It does not automatically solve the **augmentation-policy problem**: deciding how synthetic data should be used during classifier training.
+
+Possible decisions include:
+- how many synthetic samples to add for each rare class,
+- whether different rare classes should receive different augmentation ratios,
+- which generated samples should be kept or rejected,
+- how strongly synthetic examples should be weighted relative to real examples.
+
+### Why this can become an optimization problem
+Too little synthetic augmentation may not help enough. Too much may make training dominated by artificial data or damage performance on common classes.
+
+Thus we may have conflicting objectives such as:
+- maximize rare-class performance,
+- preserve common-class performance,
+- minimize dependence on synthetic data.
+
+### Important methodological caution
+If the only decision variable is a single augmentation ratio, a simple grid search is likely sufficient and a metaheuristic would be unnecessary.
+
+A method such as NSGA-II becomes scientifically justified only if the augmentation policy is genuinely multi-dimensional and multi-objective, for example a vector of class-specific augmentation ratios and/or synthetic-sample selection rules.
+
+### Role of NSGA-II
+NSGA-II would not improve the BFN itself. It would search over candidate augmentation policies and retain Pareto-optimal trade-offs between competing objectives.
+
