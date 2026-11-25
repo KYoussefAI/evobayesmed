@@ -355,3 +355,22 @@ A dominated policy may therefore be valuable as a stepping stone toward a global
 
 ### Methodological implication
 The optimizer should preserve sufficient exploration through population diversity, mutation, random movement, sparse-region guidance, or similar mechanisms. We should not equate 'dominated' with 'useless for search'.
+
+
+---
+
+## 2026-11-25 — ANA/MOANA movement and deposition weight
+
+For a candidate policy (X_i), ANA-style movement can be written conceptually as
+
+[
+Delta X_i = dw,(X_{	ext{guide}}-X_i), qquad
+X_i^{	ext{new}}=X_i+Delta X_i.
+]
+
+The vector (X_{	ext{guide}}-X_i) gives the direction from the current augmentation policy toward a promising policy. The deposition weight (dw) controls the magnitude and, through its sign, the direction of the movement.
+
+In ANA, (dw) is adaptive rather than fixed. It depends on a random factor and on the ratio between the ant's current and previous tendency relative to a good solution. MOANA extends this idea to multi-objective optimization.
+
+### Relevance to EvoBayesMed
+If ANA/MOANA is used for augmentation-policy search, an ant's position will encode a full class-specific synthetic augmentation policy. The adaptive movement mechanism therefore changes several augmentation decisions together while retaining exploration through stochastic movement and mutation.
