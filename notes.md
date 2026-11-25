@@ -418,3 +418,25 @@ A strong final score is not enough to justify EvoBayesMed. The method must be co
 
 ### Ablation logic
 The contribution of the optimizer should be measured by comparing the same BFN pipeline with and without optimized augmentation. The contribution of the BFN should be measured by comparing it with simpler augmentation methods while keeping the downstream classifier and data split as consistent as possible.
+
+
+---
+
+## 2026-11-25 — Evaluation metrics for imbalanced multi-label medical classification
+
+### Metric principle
+Overall accuracy should not be the primary metric because severe class imbalance can produce high accuracy even when rare pathologies are detected poorly.
+
+### Evaluation strategy
+Performance should be reported per clinical label and then summarized across labels, with particular attention to rare/tail labels.
+
+Candidate primary metrics include:
+- per-label average precision (AP) and macro-average precision across rare labels;
+- recall/sensitivity for clinically important rare labels;
+- F1 where a thresholded operating point is needed;
+- common/head-label performance to detect degradation caused by synthetic augmentation.
+
+AUROC may be reported as a supplementary metric, but it should not replace precision-recall-oriented metrics in heavily imbalanced settings.
+
+### Scientific requirement
+Every baseline and EvoBayesMed variant must be evaluated using the same metrics on the same real validation/test patients.
