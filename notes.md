@@ -318,3 +318,21 @@ Candidate analogues include:
 If an ANA/MOANA variant is used, we should consider whether the search can exploit structure learned from previously successful augmentation policies rather than treating every candidate policy as an unrelated vector.
 
 No memory mechanism is selected yet; it must be justified by the actual structure observed in the medical optimization problem.
+
+
+---
+
+## 2026-11-25 — Why rare-class augmentation can affect common-class performance
+
+### Question
+If common-class data is unchanged, why can changing the amount of synthetic rare-class data affect performance on common classes?
+
+### Reasoning
+The classifier uses shared parameters across all labels/classes. Adding synthetic rare-class samples changes the training distribution and therefore changes the gradients seen during optimization.
+
+As a result, the learned representation and/or decision boundaries can move even though the common-class observations themselves are unchanged.
+
+In a multi-label setting, this effect can be stronger because labels may co-occur and share features. Improving sensitivity to one pathology can alter predictions for other labels.
+
+### Methodological implication
+Synthetic augmentation should be evaluated on the whole validation set, not only on the augmented rare labels. The optimization objective should therefore consider both rare-label gains and possible degradation elsewhere.
