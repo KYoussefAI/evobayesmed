@@ -393,3 +393,28 @@ If validation/test patients influence the BFN, encoder adaptation, augmentation 
 
 ### Consequence
 Synthetic samples must be derived only from training data. Final claims must be based on performance on untouched real patients.
+
+
+---
+
+## 2026-11-25 — Baselines and ablations needed to validate the contribution
+
+### Core research principle
+A strong final score is not enough to justify EvoBayesMed. The method must be compared against simpler alternatives so that the contribution of each component can be isolated.
+
+### Proposed comparison ladder
+1. **Base classifier / transfer-learning baseline** with no special imbalance treatment.
+2. **Weighted loss** to address class-frequency imbalance without creating new data.
+3. **Conventional oversampling** of rare training samples.
+4. **Feature-space SMOTE or another simple synthetic baseline**.
+5. **BFN augmentation with a fixed/manual augmentation policy**.
+6. **BFN augmentation with optimized policy search using MOANA or the selected optimizer**.
+
+### Scientific questions answered
+- Does synthetic generative augmentation outperform simpler imbalance methods?
+- Does BFN add value beyond conventional feature-space synthesis?
+- Does optimizing the augmentation policy improve over a fixed augmentation ratio?
+- Is the additional complexity justified by performance on real unseen patients?
+
+### Ablation logic
+The contribution of the optimizer should be measured by comparing the same BFN pipeline with and without optimized augmentation. The contribution of the BFN should be measured by comparing it with simpler augmentation methods while keeping the downstream classifier and data split as consistent as possible.
