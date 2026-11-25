@@ -374,3 +374,22 @@ In ANA, (dw) is adaptive rather than fixed. It depends on a random factor and on
 
 ### Relevance to EvoBayesMed
 If ANA/MOANA is used for augmentation-policy search, an ant's position will encode a full class-specific synthetic augmentation policy. The adaptive movement mechanism therefore changes several augmentation decisions together while retaining exploration through stochastic movement and mutation.
+
+
+---
+
+## 2026-11-25 — Experimental split and leakage prevention
+
+### Core rule
+Patient-level data splitting must happen before any model fitting, representation adaptation, BFN training, or synthetic augmentation.
+
+### Proposed roles
+- **Training set:** used to train/adapt the encoder, fit the classifier, train the BFN, and generate synthetic embeddings.
+- **Validation set:** real patients only; used to compare augmentation policies and guide the metaheuristic.
+- **Test set:** real unseen patients only; never used for policy search or model selection, and evaluated only after the final method is fixed.
+
+### Why this matters
+If validation/test patients influence the BFN, encoder adaptation, augmentation policy, or synthetic generation process, performance estimates become optimistic because information from evaluation patients has leaked into training.
+
+### Consequence
+Synthetic samples must be derived only from training data. Final claims must be based on performance on untouched real patients.
