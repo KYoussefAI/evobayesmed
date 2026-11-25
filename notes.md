@@ -295,3 +295,26 @@ A later extension, **Multi-Objective Ant Nesting Algorithm (MOANA)**, adapts ANA
 Because the EvoBayesMed augmentation-policy problem may involve competing objectives (for example improving rare-label performance while preserving common-label performance), **MOANA is a more direct candidate than the original ANA**.
 
 No optimizer has been selected yet. NSGA-II should remain a baseline if MOANA is adopted, so any benefit from the newer optimizer can be demonstrated rather than assumed.
+
+
+---
+
+## 2026-11-25 — Insight from Edge-Memory ANA: use problem-aware memory, not generic movement
+
+### Source reviewed
+The Edge-Memory ANA report adapts the continuous ANA algorithm to the discrete TSP by preserving ANA's high-level search logic while replacing continuous movement with operators that respect permutation structure.
+
+Its central idea is an **edge memory**: good city-to-city connections observed in strong tours are remembered and later used to guide candidate generation. The report's experimental progression suggests that adding this problem-specific memory improved robustness on the retained TSP benchmark, although the report explicitly does not claim superiority over specialized TSP solvers.
+
+### Relevance to EvoBayesMed
+The transferable idea is not to copy TSP edge memory literally. It is to design a **problem-aware memory mechanism** for the augmentation-policy search.
+
+Candidate analogues include:
+- memory over useful class-specific augmentation ranges;
+- memory over combinations of augmentation decisions that repeatedly appear in strong policies;
+- potentially, memory over interactions between co-occurring medical labels if the multi-label structure proves important.
+
+### Methodological implication
+If an ANA/MOANA variant is used, we should consider whether the search can exploit structure learned from previously successful augmentation policies rather than treating every candidate policy as an unrelated vector.
+
+No memory mechanism is selected yet; it must be justified by the actual structure observed in the medical optimization problem.
