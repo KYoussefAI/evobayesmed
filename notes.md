@@ -253,3 +253,27 @@ can mean that two different pathologies are present in the same image.
 
 ### Consequence for augmentation
 When we later speak about class-specific synthetic augmentation ratios, we mean augmentation targeted at particular clinical labels/pathologies. Multi-label co-occurrence must be handled carefully because synthetic representations for one label may also contain information associated with other simultaneous conditions.
+
+
+---
+
+## 2026-11-25 — Multiclass versus multi-label target encoding
+
+### Clarification
+In a **multiclass** problem, an observation belongs to exactly one class. A one-hot target could look like
+
+[
+(0,1,0,0),
+]
+
+so if one class is active, all others are zero.
+
+In a **multi-label** problem, several conditions may be present simultaneously. A target can therefore look like
+
+[
+(1,0,1,1),
+]
+
+with multiple active labels for the same image.
+
+If the dataset contains an explicit **normal / no finding** label, then by definition an image marked normal should usually not simultaneously have pathology labels active. The exact convention must be verified from the dataset documentation.
