@@ -336,3 +336,22 @@ In a multi-label setting, this effect can be stronger because labels may co-occu
 
 ### Methodological implication
 Synthetic augmentation should be evaluated on the whole validation set, not only on the augmented rare labels. The optimization objective should therefore consider both rare-label gains and possible degradation elsewhere.
+
+
+---
+
+## 2026-11-25 — Dominated solutions can still be useful for exploration
+
+### Research question
+If a candidate augmentation policy is currently dominated by another policy, should it be discarded entirely? It may lie closer in decision space to a better region of the optimization landscape and could help escape local optima.
+
+### Key distinction
+The **Pareto archive** and the **search population** serve different purposes.
+
+- The archive stores currently non-dominated solutions as the best known trade-offs.
+- The working population can still contain dominated search agents that explore other regions of the decision space.
+
+A dominated policy may therefore be valuable as a stepping stone toward a globally Pareto-optimal region even if its current validation scores are worse.
+
+### Methodological implication
+The optimizer should preserve sufficient exploration through population diversity, mutation, random movement, sparse-region guidance, or similar mechanisms. We should not equate 'dominated' with 'useless for search'.
