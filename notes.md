@@ -277,3 +277,21 @@ In a **multi-label** problem, several conditions may be present simultaneously. 
 with multiple active labels for the same image.
 
 If the dataset contains an explicit **normal / no finding** label, then by definition an image marked normal should usually not simultaneously have pathology labels active. The exact convention must be verified from the dataset documentation.
+
+
+---
+
+## 2026-11-25 — Reconsidering the metaheuristic: ANA / MOANA
+
+### Research question
+NSGA-II is a well-established generic multi-objective optimizer. Could a less conventional swarm-intelligence method provide a more interesting optimization component for the project?
+
+### Finding
+The original **Ant Nesting Algorithm (ANA)** is a continuous, single-objective swarm optimizer inspired by Leptothorax ants depositing material while constructing a nest. Its search updates use current/previous solutions and fitness values through a deposition-weight mechanism based on Pythagorean-distance relationships.
+
+A later extension, **Multi-Objective Ant Nesting Algorithm (MOANA)**, adapts ANA to multi-objective optimization using a non-dominated-solution archive, hypercube-grid guidance, adaptive deposition weights, and polynomial mutation.
+
+### Methodological implication
+Because the EvoBayesMed augmentation-policy problem may involve competing objectives (for example improving rare-label performance while preserving common-label performance), **MOANA is a more direct candidate than the original ANA**.
+
+No optimizer has been selected yet. NSGA-II should remain a baseline if MOANA is adopted, so any benefit from the newer optimizer can be demonstrated rather than assumed.
