@@ -217,3 +217,39 @@ A method such as NSGA-II becomes scientifically justified only if the augmentati
 ### Role of NSGA-II
 NSGA-II would not improve the BFN itself. It would search over candidate augmentation policies and retain Pareto-optimal trade-offs between competing objectives.
 
+
+
+---
+
+## 2026-11-25 — Clarifying what “classes” means in the project
+
+### Question
+When discussing several rare classes, do these correspond to the predefined outcome labels in the medical dataset?
+
+### Answer
+Yes. The classes/labels are the clinical categories defined by the dataset, such as normal/no finding and different pathologies.
+
+However, medical chest X-ray datasets are often **multi-label**, not strictly multiclass. A single image may contain several findings simultaneously.
+
+So instead of representing the target as one category such as
+
+[
+y \in \{0,1,2,3\},
+]
+
+the target may be a binary vector:
+
+[
+\mathbf y=(y_1,y_2,\ldots,y_K), \qquad y_k\in\{0,1\}.
+]
+
+For example,
+
+[
+\mathbf y=(0,1,0,1)
+]
+
+can mean that two different pathologies are present in the same image.
+
+### Consequence for augmentation
+When we later speak about class-specific synthetic augmentation ratios, we mean augmentation targeted at particular clinical labels/pathologies. Multi-label co-occurrence must be handled carefully because synthetic representations for one label may also contain information associated with other simultaneous conditions.
