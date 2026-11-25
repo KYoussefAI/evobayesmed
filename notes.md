@@ -440,3 +440,47 @@ AUROC may be reported as a supplementary metric, but it should not replace preci
 
 ### Scientific requirement
 Every baseline and EvoBayesMed variant must be evaluated using the same metrics on the same real validation/test patients.
+
+
+---
+
+## 2026-11-25 — Proposed optimization objectives for synthetic augmentation
+
+### Primary optimizer objectives
+For a candidate augmentation policy \(\mathbf r\), use threshold-free precision-recall metrics on real validation patients:
+
+\[
+J_{\text{tail}}(\mathbf r)
+=
+\frac{1}{|T|}
+\sum_{k\in T}
+AP_k(\mathbf r)
+\]
+
+where \(T\) is the set of rare/tail labels, and
+
+\[
+J_{\text{head}}(\mathbf r)
+=
+\frac{1}{|H|}
+\sum_{k\in H}
+AP_k(\mathbf r)
+\]
+
+where \(H\) is the set of common/head labels.
+
+The optimizer should maximize both objectives. This directly expresses the project goal: improve rare-label recognition without sacrificing common-label performance.
+
+### Optional third objective
+If useful after dataset exploration, add a parsimony objective such as minimizing the total amount of synthetic data:
+
+\[
+J_{\text{budget}}(\mathbf r)=\sum_k r_k.
+\]
+
+This would favor augmentation policies that achieve similar predictive performance with less synthetic dependence.
+
+### Final evaluation
+Use macro mean Average Precision (mAP / macro-AUPRC) as the primary overall metric, with tail-label mAP as a key subgroup endpoint. Report per-label AP, recall/sensitivity, F1 at chosen operating thresholds, and common/head performance as secondary analyses.
+
+The exact definition of tail/head label groups should be determined from the observed training-label frequency distribution or the adopted dataset's established protocol, rather than fixed in advance.
