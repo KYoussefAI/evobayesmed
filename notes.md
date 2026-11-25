@@ -1,0 +1,183 @@
+# EvoBayesMed — Research Notes
+
+This file is the living research log for the project. It records the reasoning behind the project, not only the final implementation.
+
+## How we use this log
+
+Whenever a meaningful question, hypothesis, mathematical derivation, methodological decision, failed idea, experiment, or interpretation appears, it should be recorded here.
+
+The goal is to preserve the full scientific reasoning trail for the final report, presentation, or research paper.
+
+---
+
+## 2026-11-25 — Initial research problem
+
+### Problem
+Medical imaging datasets can be strongly imbalanced and may also suffer from data scarcity for rare conditions.
+
+### Key distinction
+- **Class imbalance** is a relative frequency problem: one class appears much more often than another.
+- **Data scarcity** is an absolute information problem: there may be too few unique observations to characterize a rare class well.
+
+### Why standard BCE can favor the majority class
+For binary classification,
+
+[
+\mathcal L(\theta)
+=
+-\frac{1}{N}
+\sum_{i=1}^{N}
+\left[
+y_i\log p_i+
+(1-y_i)\log(1-p_i)
+\right].
+]
+
+Standard BCE weights observations equally, not classes equally. If one class occurs much more often, it contributes more terms to the total loss and can dominate the training objective.
+
+If (N_0) and (N_1) are class counts,
+
+[
+\mathcal L
+=
+\frac{N_0}{N}\mathcal L_0+
+\frac{N_1}{N}\mathcal L_1.
+]
+
+Thus class frequency implicitly determines each class's contribution to the global loss.
+
+### Consequence
+Weighted losses or oversampling can correct the importance imbalance, but they do not create new biological information.
+
+---
+
+## 2026-11-25 — Likelihood and BCE interpretation
+
+### Likelihood
+Likelihood measures how compatible a model's predictions are with the data that were actually observed.
+
+For binary labels,
+
+[
+L(\theta)=
+\prod_{i=1}^{N}
+p_i^{y_i}(1-p_i)^{1-y_i}.
+]
+
+The model parameters are estimated by maximizing likelihood:
+
+[
+\theta^*=\arg\max_\theta L(\theta).
+]
+
+### BCE connection
+Taking the logarithm turns the likelihood product into a sum. Negating the average log-likelihood yields binary cross-entropy.
+
+Therefore BCE is the **average negative log-probability assigned to the observed outcomes**.
+
+Lower BCE is better; an ideal value approaches zero.
+
+---
+
+## 2026-11-25 — Scarcity as incomplete coverage of the true class distribution
+
+### Statistical view
+The real population of images for a class can be thought of as following an unknown distribution:
+
+[
+X \mid Y=D \sim p_{\text{true}}(x\mid Y=D).
+]
+
+Our observed rare-class images are only a sample from that unknown population distribution.
+
+With very few observations, the sample may fail to represent important disease variations.
+
+### Risks caused by scarcity
+1. **Under-learning real structure:** a genuine disease-related pattern appears too rarely and is treated as noise.
+2. **Over-learning accidental structure:** scanner artifacts, hospital-specific properties, or other coincidences appear repeatedly in a tiny sample and are mistaken for disease-related patterns.
+
+### Important idea
+More representative samples generally make the empirical picture of the class distribution more reliable. High-dimensional image data makes this harder because observations are sparse in a very large input space.
+
+---
+
+## 2026-11-25 — Why raw image space is difficult
+
+A (224\times224) grayscale image contains 50,176 pixel values, so one image can be viewed as a point in a 50,176-dimensional space.
+
+Pixels are **input dimensions/features**, not neural-network parameters.
+
+As dimensionality grows, data becomes increasingly sparse. A small rare-class sample may therefore cover only a tiny fraction of the possible visual variation.
+
+This motivates using learned representations rather than directly modeling the raw pixel distribution.
+
+---
+
+## 2026-11-25 — Embedding-space design
+
+### Proposed representation step
+
+[
+z=f_\theta(x)
+]
+
+where:
+- (x) is the original medical image,
+- (f_\theta) is a computer-vision encoder,
+- (z) is the learned embedding.
+
+The initial project idea is to model the minority-class distribution in embedding space rather than directly generating full medical images.
+
+### Why
+A lower-dimensional learned representation can be computationally easier to model and may preserve medically meaningful visual structure while discarding irrelevant pixel-level variation.
+
+---
+
+## 2026-11-25 — Critical question: what if the encoder loses the rare-class signal?
+
+### Question
+If a rare class contains a subtle but important visual pattern, what happens if the pretrained encoder treats that pattern as noise or fails to encode it?
+
+### Reasoning
+The generative model only sees the embedding (z), not the original image (x).
+
+If
+
+[
+f_\theta(x_{\text{rare}}) \approx f_\theta(x_{\text{normal}})
+]
+
+despite a clinically meaningful difference in the original images, then the useful information may already have been lost.
+
+A Bayesian Flow Network operating on those embeddings cannot recover information that the encoder discarded.
+
+### Consequence for the project
+The project must include a **representation-validation stage before generative augmentation**.
+
+### Revised project logic
+1. Learn or select a medically useful image representation.
+2. Validate that rare-class information is present in the embedding space.
+3. Only then model the sparse minority distribution with a generative method.
+4. Optimize how synthetic minority representations are used.
+
+### Important boundary condition
+If the embedding is already perfectly separable, generative augmentation may add little. If the embedding contains no rare-class signal, generative augmentation cannot rescue it.
+
+The interesting regime is where the rare class is **meaningfully represented but sparsely covered**.
+
+---
+
+## 2026-11-25 — How to validate representation quality
+
+Before training a Bayesian Flow Network, evaluate whether the embedding space contains usable rare-class structure.
+
+Candidate checks:
+- Freeze the encoder and extract embeddings.
+- Train a simple linear probe such as logistic regression.
+- Measure minority-class performance separately.
+- Compare within-class and between-class distances.
+- Visualize the latent space when useful.
+- Check whether rare-class examples form meaningful but sparse structure.
+
+### Current open question
+How can transfer learning and self-supervised learning produce a useful medical-image representation when labeled rare-class examples are scarce?
