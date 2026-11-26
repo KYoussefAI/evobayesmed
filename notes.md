@@ -484,3 +484,40 @@ This would favor augmentation policies that achieve similar predictive performan
 Use macro mean Average Precision (mAP / macro-AUPRC) as the primary overall metric, with tail-label mAP as a key subgroup endpoint. Report per-label AP, recall/sensitivity, F1 at chosen operating thresholds, and common/head performance as secondary analyses.
 
 The exact definition of tail/head label groups should be determined from the observed training-label frequency distribution or the adopted dataset's established protocol, rather than fixed in advance.
+
+
+---
+
+## 2026-11-26 — NIH ChestX-ray14 dataset audit
+
+Initial inspection of the official metadata gives:
+
+- 112,120 images from 30,805 unique patients.
+- 14 pathology labels plus `No Finding`.
+- 20,796 images have more than one pathology label; the maximum observed label count on one image is 9.
+- View positions: 67,310 PA and 44,810 AP images.
+- Official split lists contain 86,524 train/validation images and 25,596 test images.
+- The official split is patient-disjoint: 28,008 patients in train/validation and 2,797 in test, with no patient overlap.
+
+Observed pathology image counts:
+
+| Label | Images |
+|---|---:|
+| Infiltration | 19,894 |
+| Effusion | 13,317 |
+| Atelectasis | 11,559 |
+| Nodule | 6,331 |
+| Mass | 5,782 |
+| Pneumothorax | 5,302 |
+| Consolidation | 4,667 |
+| Pleural_Thickening | 3,385 |
+| Cardiomegaly | 2,776 |
+| Emphysema | 2,516 |
+| Edema | 2,303 |
+| Fibrosis | 1,686 |
+| Pneumonia | 1,431 |
+| Hernia | 227 |
+
+`No Finding` appears in 60,361 images.
+
+This confirms a pronounced long-tail distribution. The exact head/medium/tail grouping should still be defined from the training split rather than from full-dataset counts, to avoid using test-set information in experimental design.
