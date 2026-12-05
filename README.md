@@ -1,349 +1,200 @@
 # EvoBayesMed
 
-**EvoBayesMed** is a research-oriented project on **long-tailed medical image classification**, built around a question that is simple to state but difficult to solve well:
+EvoBayesMed is a student research project about a problem I kept coming back to while learning medical computer vision:
 
-> If a rare pathology is represented by only a small fraction of the available data, how can we make the information contained in those few examples more useful without simply duplicating them or overwhelming the classifier with synthetic data?
+**what do we actually do when some diseases are represented by very few examples?**
 
-The project uses the NIH ChestX-ray14 dataset as its main experimental setting. The dataset is large overall, but its pathology frequencies are strongly imbalanced: some findings appear in tens of thousands of images, while others appear only a few hundred times. That makes it a useful setting for studying the difference between **class imbalance** and **true information scarcity**.
+At first this looked like a normal class-imbalance problem. Weighted BCE, oversampling, class weights, etc. can make the model care more about rare labels.
 
-The central idea is not to treat synthetic augmentation as a simple "generate more minority samples" problem. Instead, EvoBayesMed asks two separate questions:
+But that only fixes part of the problem.
 
-1. **Can we model the rare-class distribution well enough to generate useful new representations?**
-2. **If we can, how much synthetic information should each rare class actually receive?**
+If a pathology has very few real examples, giving those examples more weight does not suddenly give us more information about what that pathology can look like. The model may simply not have seen enough variation to know which patterns are real and which ones are accidental.
 
-That separation leads to the working architecture of the project:
+That is the main idea behind this project.
+
+---
+
+## The direction I want to test
+
+The project currently revolves around this pipeline:
 
 [
 	ext{X-ray}
 ightarrow
-	ext{medical image encoder}
+	ext{encoder}
 ightarrow
-	ext{embedding space}
+	ext{embedding}
 ightarrow
-	ext{generative minority modeling}
+	ext{synthetic rare-class embeddings}
 ightarrow
-	ext{optimized augmentation policy}
-ightarrow
-	ext{multi-label classifier}
+	ext{classifier}
 ]
 
-The current generative candidate is a **Bayesian Flow Network (BFN)** operating in embedding space, while the augmentation-policy search is being studied as a **multi-objective optimization problem**, with MOANA/ANA-inspired methods and standard optimizers such as NSGA-II considered as candidates and baselines.
+Instead of trying to generate complete X-ray images, I want to first work in **embedding space**.
+
+The idea is that a good vision encoder should compress the image into a representation that keeps the important medical information while removing a lot of unnecessary pixel-level complexity.
+
+Then I want to test whether a **Bayesian Flow Network (BFN)** can learn the distribution of rare-class embeddings well enough to generate useful additional examples.
+
+But there is an obvious problem with this idea:
+
+> What if the encoder never captured what makes the rare class special in the first place?
+
+If the rare-class signal is already lost in the embedding, generating more embeddings will not fix anything.
+
+So before using BFN, one of the first things I want to test is whether the rare diseases are actually represented meaningfully in the embedding space.
 
 ---
 
-## Why this problem is interesting
+## Another question that came up
 
-A common response to class imbalance is to change how strongly examples contribute to the loss, oversample minority examples, or generate additional data.
+Even if the BFN works, there is another problem:
 
-Those approaches address different problems.
+**how many synthetic examples should we add?**
 
-If a disease is rare because it appears only a few hundred times, increasing its loss weight can tell the model:
+And more importantly, if there are several rare diseases, why should they all receive the same amount?
 
-> "Pay more attention to these examples."
+Maybe one label needs only a small amount of augmentation.
 
-But it does not tell the model anything about disease variations that were never observed.
+Maybe another needs much more.
 
-Likewise, duplicating an image more often does not create new biological information.
+Maybe adding too much synthetic data for one label improves that rare label but changes the classifier enough to hurt common labels.
 
-This project is therefore built around the distinction:
+So I started thinking of the augmentation itself as an optimization problem.
+
+A possible policy could look like:
 
 [
-	ext{imbalance} 
-eq 	ext{scarcity}
+mathbf r=(r_1,r_2,ldots,r_K)
 ]
 
-Class imbalance is about **relative frequency**.  
-Scarcity is about **insufficient coverage of the underlying class distribution**.
+where each (r_k) controls how much synthetic data is used for a particular rare label.
 
-A rare pathology may contain real visual structure, but a small sample can make that structure look accidental. Conversely, spurious scanner, acquisition, or patient-specific patterns can appear important simply because there are too few observations to disprove them.
+The goal would not simply be:
 
-The question is therefore not merely whether the minority class can be upweighted. It is whether its observed representation can be made **more informative and better covered**.
+> maximize rare-class performance.
+
+It would be closer to:
+
+> improve the rare labels as much as possible **without destroying performance elsewhere**.
+
+That is why I became interested in multi-objective optimization and Pareto-style search.
+
+I have been looking at **MOANA (Multi-Objective Ant Nesting Algorithm)** as one possible optimizer, partly because I had already worked with ANA before. I do not know yet whether MOANA will actually be the best choice. If something simpler such as NSGA-II, grid search, or another method does the job better, then that is what the experiments should show.
 
 ---
 
-## Why work in embedding space?
+## Questions I want the project to answer
 
-Directly modeling the raw X-ray distribution is difficult. A medical image contains a very large number of pixel dimensions, while the number of examples for the rarest pathologies may be tiny by comparison.
+These are the questions that currently matter most to me:
 
-The project instead begins with a learned representation:
+- Do rare pathologies form useful structure in the learned embedding space, or are some of them already being lost by the encoder?
+- Can a BFN generate minority embeddings that add useful variation instead of just reproducing what is already there?
+- Does synthetic augmentation actually improve performance on **real unseen patients**?
+- Should different rare labels receive different amounts of synthetic data?
+- At what point does adding more synthetic data start hurting the rest of the classifier?
+- Is an optimization algorithm really necessary, or would a much simpler strategy work just as well?
+- If an optimizer is useful, can information from previously good augmentation policies be reused instead of treating every candidate as completely new?
 
-[
-z = f_	heta(x)
-]
-
-where:
-
-- (x) is an X-ray,
-- (f_	heta) is a computer-vision encoder,
-- (z) is a lower-dimensional embedding.
-
-The working hypothesis is that a medically meaningful encoder can compress the image into a space where disease-related structure is easier to model than in raw pixel space.
-
-However, this immediately raises an important failure case:
-
-> **What if the encoder never preserved the rare-class signal in the first place?**
-
-A generative model cannot reconstruct information that has already been discarded by the representation.
-
-For that reason, EvoBayesMed does **not** jump directly from X-rays to synthetic augmentation. A representation-validation stage comes first.
-
-The project must establish that rare pathologies are meaningfully represented in the embedding space before attempting to model or augment them.
+I do not want to assume the answer to any of these before testing them.
 
 ---
 
-## Core research questions
+## How I plan to test it
 
-The project is being driven by questions rather than by a fixed pipeline that is assumed to work.
+The project will not jump directly to BFN + optimization.
 
-### 1. Is the rare-class signal actually present in the learned representation?
+I want to build the experiments in layers so I can see what each part actually contributes.
 
-A pretrained or fine-tuned encoder may work well for common findings while treating subtle rare pathology features as noise.
+The comparison will start from simple approaches:
 
-Before any generative augmentation, the representation should therefore be tested with simple probes, distance analysis, and downstream rare-label performance.
-
-The interesting regime is not:
-
-- a perfectly separable embedding space, where generation may add little;
-- nor an embedding space where the rare-class signal is absent, where generation cannot rescue it.
-
-The interesting regime is:
-
-[
-	ext{meaningful rare-class structure}
-+
-	ext{sparse coverage}
-]
-
-### 2. Can a generative model improve coverage rather than merely imitate the few observed samples?
-
-The current direction is to investigate Bayesian Flow Networks in latent/embedding space.
-
-The goal is not to generate visually impressive X-rays. The goal is more specific:
-
-> Can a generative model learn a useful approximation of the minority representation distribution and produce synthetic embeddings that improve generalization on real unseen patients?
-
-This makes the synthetic data useful only if it improves performance on **real validation and test data**.
-
-Synthetic realism by itself is not the objective.
-
-### 3. How much synthetic data should each rare pathology receive?
-
-If several labels are rare, there is no reason to assume they should all receive the same augmentation ratio.
-
-A candidate augmentation policy can be written as
-
-[
-mathbf r = (r_1, r_2, ldots, r_K)
-]
-
-where (r_k) controls the amount of synthetic augmentation used for pathology (k).
-
-Different labels may require different amounts because they differ in:
-
-- prevalence,
-- visual variability,
-- overlap with other pathologies,
-- representation quality,
-- synthetic-generation quality,
-- sensitivity to over-augmentation.
-
-This turns augmentation into a **policy search problem**, not just a generation problem.
-
-### 4. Can helping rare labels hurt the rest of the model?
-
-Yes, and this is one of the central design constraints.
-
-Even if common-class examples themselves are unchanged, adding large amounts of rare synthetic data changes the training distribution and therefore changes the gradients seen by the shared network.
-
-In a multi-label problem, labels also co-occur and share features.
-
-So an augmentation policy that greatly improves one rare pathology may degrade other labels.
-
-The project therefore treats augmentation as a **multi-objective problem**:
-
-[
-max_{mathbf r}
-left(
-J_{	ext{tail}}(mathbf r),
-J_{	ext{head}}(mathbf r)
-ight)
-]
-
-where the objectives measure performance on rare/tail labels and common/head labels.
-
-The aim is not to maximize one rare label at any cost, but to discover useful trade-offs.
-
----
-
-## Why multi-objective metaheuristics?
-
-If there were only one augmentation ratio to tune, a grid search would probably be enough.
-
-A metaheuristic becomes interesting only when the search space is genuinely structured and multi-dimensional.
-
-For example, an augmentation policy may involve several class-specific decisions simultaneously:
-
-[
-(r_1,r_2,ldots,r_K)
-]
-
-with conflicting objectives.
-
-This motivates exploring multi-objective optimizers.
-
-A current candidate is **MOANA**, the multi-objective extension of the Ant Nesting Algorithm. NSGA-II remains an important baseline because any benefit from a less conventional optimizer should be demonstrated rather than assumed.
-
-A further research idea comes from previous work on **Edge-Memory ANA**.
-
-The transferable insight is not to copy TSP edge memory into medical imaging. It is to ask:
-
-> **What are the reusable building blocks of a good augmentation policy?**
-
-Possible forms of problem-aware memory include:
-
-- useful augmentation ranges for particular labels,
-- combinations of class-specific augmentation decisions that repeatedly appear in strong policies,
-- interactions between co-occurring pathologies.
-
-This is currently an open direction, not a fixed component of the final method.
-
----
-
-## Evaluation philosophy
-
-The project is designed so that every additional layer has to justify itself experimentally.
-
-A strong final score alone is not enough.
-
-The comparison ladder will include simpler alternatives such as:
-
-1. standard transfer-learning classifier,
+1. normal multi-label classifier,
 2. weighted BCE,
-3. conventional oversampling,
-4. feature-space SMOTE or another simple synthetic baseline,
-5. generative augmentation with a fixed policy,
-6. generative augmentation with an optimized policy.
+3. oversampling,
+4. simple synthetic methods such as feature-space SMOTE,
+5. BFN augmentation with a fixed amount of synthetic data,
+6. BFN augmentation with an optimized class-specific policy.
 
-This allows the experiments to answer separate questions:
-
-- Does imbalance treatment help at all?
-- Does synthetic augmentation help beyond reweighting or duplication?
-- Does the chosen generative method add value beyond simple feature-space synthesis?
-- Does optimizing the augmentation policy improve over choosing a fixed ratio manually?
-- Is the added complexity actually justified?
-
-The project should be able to fail these tests honestly. If a simpler baseline performs as well as the proposed method, that is an important result.
+If the complicated method does not beat the simpler ones, then the complexity is not justified.
 
 ---
 
-## Metrics
+## Evaluation
 
-Because the task is highly imbalanced and multi-label, overall accuracy is not a useful primary metric.
+Because this is a highly imbalanced multi-label problem, plain accuracy can be very misleading.
 
-The main evaluation will focus on **Average Precision (AP)** per pathology and macro-averaged AP across selected label groups.
+I plan to use **Average Precision (AP)** for each pathology and **mAP** across groups of labels as important evaluation metrics.
 
-For a candidate augmentation policy (mathbf r):
+F1, precision, recall/sensitivity and AUROC will still be useful, especially once an operating threshold is chosen.
 
-[
-J_{	ext{tail}}(mathbf r)
-=
-rac{1}{|T|}
-sum_{k in T}
-AP_k(mathbf r)
-]
-
-and
-
-[
-J_{	ext{head}}(mathbf r)
-=
-rac{1}{|H|}
-sum_{k in H}
-AP_k(mathbf r)
-]
-
-where (T) and (H) represent tail and head label sets.
-
-F1, recall/sensitivity, and AUROC will be reported as complementary metrics rather than replacing the precision-recall view.
-
-The exact head/medium/tail grouping will be determined from the **training data**, rather than fixed in advance using the test distribution.
-
----
-
-## Experimental discipline
-
-Medical datasets make leakage particularly dangerous.
-
-The project therefore follows one strict rule:
-
-> **The same patient must never appear in more than one experimental split.**
-
-The NIH ChestX-ray14 official development/test split is patient-disjoint. The development set will be further separated into training and validation patients.
-
-The intended roles are:
-
-- **Training:** encoder adaptation, classifier training, generative modeling, synthetic-data generation.
-- **Validation:** model selection and augmentation-policy optimization using real patients only.
-- **Test:** final evaluation on untouched real patients.
-
-No synthetic samples are used for final evaluation.
+Another thing I want to watch carefully is the trade-off between rare and common labels. Improving the rarest diseases is not enough if the model becomes much worse everywhere else.
 
 ---
 
 ## Dataset
 
-The current dataset is **NIH ChestX-ray14**:
+The current dataset is **NIH ChestX-ray14**.
 
-- 112,120 frontal chest X-ray images,
+It contains:
+
+- 112,120 frontal chest X-rays,
 - 30,805 patients,
 - 14 pathology labels,
-- multi-label observations,
-- strong long-tail class distribution.
+- multi-label cases,
+- a very strong class imbalance.
 
-An initial audit shows a large frequency gap between common and rare pathologies. For example, **Infiltration** appears in roughly 19.9k images, while **Hernia** appears in only 227.
+For example, the full metadata contains roughly:
 
-The labels were mined from radiology reports using NLP, so label noise is also part of the experimental reality and must be acknowledged when interpreting results.
+- 19,894 images labelled Infiltration,
+- 13,317 Effusion,
+- 11,559 Atelectasis,
+- 1,431 Pneumonia,
+- only 227 Hernia.
 
-The raw dataset is intentionally excluded from Git.
+That difference is exactly why I chose this dataset for the project.
+
+The NIH labels were extracted from radiology reports using NLP, so the labels are not perfect. That is also something I need to keep in mind when interpreting results.
 
 ---
 
-## Current project stage
+## Experimental rule I do not want to break
 
-The project is currently at the transition from **research design** to **empirical dataset analysis**.
+The same patient must never appear in more than one split.
 
-The immediate sequence is:
+All training, representation learning, BFN training and synthetic generation must use training patients only.
+
+Validation should use real patients to decide which choices are working.
+
+The test set stays untouched until the final method is fixed.
+
+Synthetic samples are for training, not for making the final evaluation look better.
+
+---
+
+## Where the project is now
+
+The theory and the main questions are clear enough to start experimenting.
+
+The current order is:
 
 [
 	ext{dataset audit}
 ightarrow
-	ext{patient-level train/validation split}
+	ext{train/validation split}
 ightarrow
-	ext{label and co-occurrence analysis}
+	ext{label analysis}
 ightarrow
-	ext{baseline classifier}
+	ext{baseline model}
 ightarrow
-	ext{embedding validation}
+	ext{embedding analysis}
 ightarrow
-	ext{generative augmentation}
+	ext{BFN experiments}
 ightarrow
-	ext{augmentation-policy optimization}
+	ext{augmentation optimization}
 ]
 
-The objective is not to force every proposed component into the final system.
+The point of EvoBayesMed is not to force BFN, ANA, MOANA or any other method into one complicated pipeline.
 
-Each component remains only if the experiments show that it solves a real problem that the simpler alternatives do not.
+The point is to keep asking:
 
----
-
-## Research character
-
-EvoBayesMed is intentionally exploratory.
-
-The project began from a simple observation—rare medical classes are often treated as a weighting problem—and evolved into a broader question:
-
-> **Can we make scarce medical data more informative, and can we learn when synthetic information is actually beneficial rather than blindly adding more of it?**
-
-That question connects representation learning, generative modeling, long-tailed medical computer vision, stochastic optimization, and multi-objective search.
-
-The final method will be determined by the evidence produced during the experiments, not by the desire to preserve a pre-selected architecture.
+**what is the actual problem here, what information are we missing, and does this next method really solve it?**
