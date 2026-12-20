@@ -40,4 +40,3 @@ What I want to investigate next is whether structural membership can help the mo
 
 This is a completed pilot, not a clinical validation. The noise is synthetic, the training budget is small, and I haven't established that rare pathologies are preserved. The original BFN augmentation and MOANA ideas are still research directions, not completed experiments.
 
-[Earlier research notes](notes.md)
